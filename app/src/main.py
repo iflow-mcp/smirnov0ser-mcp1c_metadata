@@ -7,7 +7,8 @@ import sys
 from logging.handlers import RotatingFileHandler, TimedRotatingFileHandler
 from dotenv import load_dotenv
 from fastmcp import FastMCP
-from metadata_returner import MetadataReturner
+# Import from current package
+from .metadata_returner import MetadataReturner
 
 load_dotenv()
 
@@ -174,7 +175,13 @@ def metadatasearch(
 
 
 if __name__ == "__main__":
-    transport = "sse" if USE_SSE else "streamable-http"
+    # Support stdio transport when USE_SSE is set to "stdio"
+    use_sse_value = os.getenv("USE_SSE", "false").lower()
+    if use_sse_value == "stdio":
+        transport = "stdio"
+    else:
+        transport = "sse" if USE_SSE else "streamable-http"
+    
     host = os.getenv("MCP_HOST", "0.0.0.0")
     port = int(os.getenv("MCP_PORT", "8000"))
     path = os.getenv("MCP_PATH", "/mcp")
@@ -190,7 +197,10 @@ if __name__ == "__main__":
     
     try:
         logger.info("Starting MCP server...")
-        mcp.run(transport=transport, host=host, port=port, path=path)
+        if transport == "stdio":
+            mcp.run(transport=transport)
+        else:
+            mcp.run(transport=transport, host=host, port=port, path=path)
     except Exception as e:
         logger.error(f"Failed to start MCP server: {e}", exc_info=True)
         raise
